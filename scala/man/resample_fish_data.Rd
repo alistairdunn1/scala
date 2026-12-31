@@ -2,31 +2,34 @@
 % Please edit documentation in R/resample_fish_data.R
 \name{resample_fish_data}
 \alias{resample_fish_data}
-\title{Resample Fish Data for Bootstrap Analysis (Optimized)}
+\title{Resample Fish Data for Bootstrap Analysis}
 \usage{
 resample_fish_data(fish_data)
 }
 \arguments{
-\item{fish_data}{Data frame with fish observation data including columns: stratum, sample_id, length, male, female, unsexed, total}
+\item{fish_data}{Data frame with fish observation data including columns: stratum, sample_id,
+length, male, female, unsexed, total. An optional column cluster_id groups samples that are to be
+resampled together, e.g., the samples of each processing grade from one tow.}
 }
 \value{
-Resampled fish data frame with the same structure as input
+Resampled fish data frame with one row for each sample and length class with at least one
+  fish. Columns other than the counts take the value of the first record of the sample and length.
 }
 \description{
-Resamples fish data for bootstrap uncertainty estimation by resampling both samples within strata
-and individual fish within samples using optimized vectorized operations.
+Resamples fish data for bootstrap uncertainty estimation by resampling samples within strata and
+then the counts of fish within samples.
 }
 \details{
-The function performs hierarchical bootstrap resampling by:
-1. Resampling samples with replacement within each stratum
-2. For each selected sample, directly resampling aggregated fish counts using multinomial sampling
-3. Combining results without expensive expand/aggregate operations
-
-This optimized approach captures the same uncertainty as the original expand/aggregate method
-but uses vectorized operations and avoids creating individual fish records, resulting in
-significantly faster performance.
-
-The hierarchical structure (strata > samples > fish) is preserved throughout the resampling process.
+The bootstrap is hierarchical:
+\enumerate{
+  \item Samples (or clusters of samples, if cluster_id is present) are resampled with replacement
+    within each stratum.
+  \item For each sample drawn, the number of fish in each length class is a Poisson variable with
+    mean equal to the observed number, split among male, female, and unsexed fish in the observed
+    proportions. This is drawn as independent Poisson variables for each sex.
+}
+Each sample drawn is given a new sample_id, so that a sample drawn twice counts twice. The
+calculations are vectorised over all samples and length classes.
 }
 \seealso{
 \code{\link{calculate_length_compositions}} for the main analysis function that uses this resampling,

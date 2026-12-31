@@ -117,3 +117,39 @@ test_that("resample_fish_data with different data types", {
   # Should preserve all original columns
   expect_true(all(names(test_data$fish_data) %in% names(resampled)))
 })
+
+test_that("resample_fish_data keeps the expected counts by sex and length", {
+  set.seed(1)
+  fish <- data.frame(
+    stratum = "A", sample_id = rep(c("s1", "s2"), each = 2), length = c(20, 21, 20, 21),
+    male = c(10, 0, 10, 0), female = c(0, 20, 0, 20), unsexed = 0, total = c(10, 20, 10, 20)
+  )
+  totals <- replicate(2000, {
+    x <- resample_fish_data(fish)
+    c(male = sum(x$male), female = sum(x$female), unsexed = sum(x$unsexed))
+  })
+  expect_equal(rowMeans(totals), c(male = 20, female = 40, unsexed = 0), tolerance = 0.02)
+})
+
+test_that("resample_fish_data resamples clusters of samples together", {
+  set.seed(1)
+  # Two tows, each with a sample of two grades
+  fish <- data.frame(
+    stratum = "A", cluster_id = rep(c("tow1", "tow2"), each = 2),
+    sample_id = c("tow1 g1", "tow1 g2", "tow2 g1", "tow2 g2"),
+    length = c(20, 30, 40, 50), male = 50, female = 0, unsexed = 0, total = 50
+  )
+  for (i in 1:20) {
+    x <- resample_fish_data(fish)
+    # Both samples of a drawn tow are present, as separate samples
+    expect_equal(sum(x$length == 20), sum(x$length == 30))
+    expect_equal(sum(x$length == 40), sum(x$length == 50))
+    expect_equal(length(unique(x$sample_id)), 4)
+    expect_equal(nrow(x), 4)
+  }
+})
+
+test_that("resample_fish_data rejects missing values", {
+  fish <- data.frame(stratum = "A", sample_id = "s1", length = 20, male = NA, female = 1, unsexed = 0)
+  expect_error(resample_fish_data(fish), "must not contain missing")
+})
