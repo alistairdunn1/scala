@@ -226,6 +226,13 @@ fit_continuation_alk <- function(alk_data, by_sex = TRUE, k_length = 5L,
     weights = expanded$cr_weight, method = method, select = select, gamma = gamma,
     paraPen = if (cohort_rw) list(cr_rw = unname(penalties)) else NULL,
     na.action = stats::na.fail)
+  # Discrete bam records solver convergence separately from the general flag.
+  if (engine == "bam" && !isTRUE(model[["mgcv.conv"]])) {
+    if (isFALSE(model[["mgcv.conv"]])) {
+      stop("Continuation-ratio fit failed: the discrete bam solver did not converge.")
+    }
+    stop("Cannot verify continuation-ratio fit: discrete bam returned no valid mgcv.conv flag.")
+  }
   if (!isTRUE(model$converged) || any(!is.finite(stats::coef(model))) ||
       (!is.null(model$outer.info$conv) && model$outer.info$conv != "full convergence")) {
     stop("Continuation-ratio fit did not converge to a finite solution.")
